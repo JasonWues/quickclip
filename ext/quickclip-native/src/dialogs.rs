@@ -49,6 +49,20 @@ pub fn pick_executable_file_blocking(title: &str) -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
+/// Builds the raw Windows `explorer.exe` argument string for revealing a file or opening a folder.
+///
+/// Using `CommandExt::raw_arg` avoids Rust's default quoting of `"/select,path"` (quote before
+/// `/select,`), which causes `explorer.exe` to fail on paths with spaces and fall back to Documents.
+#[cfg(any(windows, test))]
+pub fn build_windows_explorer_raw_arg(file_path: &str, select_file: bool) -> String {
+    let clean = file_path.trim().replace('/', "\\").replace('"', "");
+    if select_file {
+        format!("/select,\"{clean}\"")
+    } else {
+        format!("\"{clean}\"")
+    }
+}
+
 /// Reveals a file in Windows Explorer, macOS Finder, or the Linux file manager.
 pub fn reveal_in_file_manager_blocking(file_path: &str) {
     let trimmed = file_path.trim();
@@ -58,9 +72,22 @@ pub fn reveal_in_file_manager_blocking(file_path: &str) {
 
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
+
         let normalized = trimmed.replace('/', "\\");
+        let path = Path::new(&normalized);
+        let raw_arg = if path.is_file() {
+            build_windows_explorer_raw_arg(&normalized, true)
+        } else if path.is_dir() {
+            build_windows_explorer_raw_arg(&normalized, false)
+        } else if let Some(parent) = path.parent().filter(|p| p.is_dir()) {
+            build_windows_explorer_raw_arg(&parent.to_string_lossy(), false)
+        } else {
+            build_windows_explorer_raw_arg(&normalized, true)
+        };
+
         let _ = Command::new("explorer.exe")
-            .arg(format!("/select,{normalized}"))
+            .raw_arg(raw_arg)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -87,5 +114,26 @@ pub fn reveal_in_file_manager_blocking(file_path: &str) {
                 .stderr(Stdio::null())
                 .spawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_explorer_select_arg_preserving_double_spaces() {
+        let path = r"C:\Users\Metatron\Videos\NVIDIA\SEKIRO  SHADOWS DIE TWICE\clip 01.mp4";
+        assert_eq!(
+            build_windows_explorer_raw_arg(path, true),
+            r#"/select,"C:\Users\Metatron\Videos\NVIDIA\SEKIRO  SHADOWS DIE TWICE\clip 01.mp4""#
+        );
+        assert_eq!(
+            build_windows_explorer_raw_arg(
+                r"C:\Users\Metatron\Videos\NVIDIA\SEKIRO  SHADOWS DIE TWICE",
+                false
+            ),
+            r#""C:\Users\Metatron\Videos\NVIDIA\SEKIRO  SHADOWS DIE TWICE""#
+        );
     }
 }

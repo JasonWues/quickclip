@@ -107,6 +107,13 @@ export function RightInspector() {
       <If when={inspectorTab() === "engine"}>
         <EnginePanel />
       </If>
+
+      {/* Live Export Progress Card — visible across both Clips and Engine tabs */}
+      <If when={exportProgress().phase !== "idle"}>
+        <View class="border-t border-border bg-sidebar p-3">
+          <ExportProgressCard />
+        </View>
+      </If>
     </View>
   );
 }
@@ -270,13 +277,6 @@ function ClipsPanel() {
           );
         }}
       </List>
-
-      {/* Live Export Progress Card */}
-      <If when={exportProgress().phase !== "idle"}>
-        <View class="border-t border-border px-3 pt-3">
-          <ExportProgressCard />
-        </View>
-      </If>
 
       {/* Sticky Batch & Merge Export Footer */}
       <View class="gap-2 border-t border-border bg-surface p-3">

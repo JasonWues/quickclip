@@ -270,6 +270,7 @@ export function spawnMediaProcess(options: {
   args: string[];
   mode: EngineMode;
   durationSec: number;
+  sourceFps?: number;
   onProgress: (update: ParsedProgress) => void;
   onLogLine: (line: string) => void;
 }): RunningJobHandle {
@@ -289,7 +290,11 @@ export function spawnMediaProcess(options: {
       const line = raw.trim();
       if (!line) continue;
       if (options.mode === "nvencc") {
-        const parsed = parseNvencProgressLine(line);
+        const parsed = parseNvencProgressLine(
+          line,
+          options.durationSec,
+          options.sourceFps ?? 0,
+        );
         if (parsed) {
           options.onProgress(parsed);
         } else {
@@ -304,6 +309,24 @@ export function spawnMediaProcess(options: {
         errorTail.push(line);
         if (errorTail.length > 20) errorTail.shift();
         options.onLogLine(line);
+      }
+    }
+
+    // NVEncC often emits progress lines starting with `\r` without a trailing newline; parse
+    // complete status updates from the buffered tail immediately instead of waiting for the next tick.
+    if (options.mode === "nvencc" && remainder.trim()) {
+      const trimmedTail = remainder.trim();
+      if (/(?:kb\/s|remain\s+[\d:]+)/i.test(trimmedTail)) {
+        const parsed = parseNvencProgressLine(
+          trimmedTail,
+          options.durationSec,
+          options.sourceFps ?? 0,
+        );
+        if (parsed) {
+          options.onProgress(parsed);
+          if (isStdout) stdoutBuf = "";
+          else stderrBuf = "";
+        }
       }
     }
   };
@@ -364,6 +387,7 @@ export function runExportPipeline(options: {
   sourcePath: string;
   sourceColorTransfer?: string | null;
   sourceSize?: { width: number; height: number } | null;
+  sourceFps?: number;
   sourceAudioBitrateKbps?: number;
   clips: readonly ClipSegment[];
   outputPaths: readonly string[];
@@ -376,7 +400,7 @@ export function runExportPipeline(options: {
     index: number;
     total: number;
     clipName: string;
-    percent: number;
+    percent?: number;
     speed?: string;
     fps?: string;
     eta?: string;
@@ -530,13 +554,14 @@ export function runExportPipeline(options: {
           args: built.args,
           mode: options.settings.mode,
           durationSec,
+          sourceFps: options.sourceFps,
           onProgress: (p) => {
             options.onStep({
               phase: "clipping",
               index: i,
               total,
               clipName: clip.name,
-              percent: p.percent ?? 0,
+              percent: p.percent,
               speed: p.speed,
               fps: p.fps,
               eta: p.eta,
@@ -598,13 +623,14 @@ export function runExportPipeline(options: {
           args: concatCmd.args,
           mode: "ffmpeg_copy",
           durationSec: totalDuration,
+          sourceFps: options.sourceFps,
           onProgress: (p) => {
             options.onStep({
               phase: "merging",
               index: total,
               total,
               clipName: "合并所有片段",
-              percent: p.percent ?? 0,
+              percent: p.percent,
               speed: p.speed,
               fps: p.fps,
             });

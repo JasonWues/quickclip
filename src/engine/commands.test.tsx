@@ -138,7 +138,14 @@ test("concat command and list formatting", () => {
 test("parses FFmpeg progress, NVEncC progress, ffprobe JSON, and CLI args", () => {
   const ff = parseFfmpegProgressLine("out_time_us=5000000", 10);
   expect(ff?.percent).toBe(50);
-  expect(parseFfmpegProgressLine("speed=12.4x", 10)?.speed).toBe("12.4x");
+  const ffOutTime = parseFfmpegProgressLine("out_time=00:00:07.500000", 10);
+  expect(ffOutTime?.percent).toBe(75);
+  const ffSpeed = parseFfmpegProgressLine("speed=12.4x", 10);
+  expect(ffSpeed?.speed).toBe("12.4x");
+  expect(ffSpeed?.percent).toBe(undefined);
+  const ffFps = parseFfmpegProgressLine("fps=60.5", 10);
+  expect(ffFps?.fps).toBe("60.5 fps");
+  expect(ffFps?.percent).toBe(undefined);
 
   const nv = parseNvencProgressLine(
     "[64.5%] 1500 frames: 410.25 fps, 8500 kb/s, remain 0:00:03",
@@ -146,6 +153,15 @@ test("parses FFmpeg progress, NVEncC progress, ffprobe JSON, and CLI args", () =
   expect(nv?.percent).toBe(64.5);
   expect(nv?.fps).toBe("410.25 fps");
   expect(nv?.eta).toBe("0:00:03");
+
+  // NVEncC frame-only progress line without [xx%] falls back to duration * fps
+  const nvFramesOnly = parseNvencProgressLine(
+    "150 frames: 300.0 fps, 8200 kb/s",
+    10,
+    30,
+  );
+  expect(nvFramesOnly?.percent).toBe(50);
+  expect(nvFramesOnly?.fps).toBe("300.0 fps");
 
   const info = parseFfprobeJson(
     JSON.stringify({

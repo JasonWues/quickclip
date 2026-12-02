@@ -1,5 +1,6 @@
 import {
   formatTimecode,
+  parseTimecode,
   pathToFileUrl,
   splitPath,
 } from "./timecode";
@@ -648,9 +649,15 @@ export function parseFfmpegProgressLine(
       const percent = Math.min(99.5, Math.max(0, (sec / clipDurationSec) * 100));
       return { percent };
     }
+  } else if (key === "out_time" && val && val !== "N/A" && clipDurationSec > 0) {
+    const sec = parseTimecode(val);
+    if (sec !== null && sec >= 0) {
+      const percent = Math.min(99.5, Math.max(0, (sec / clipDurationSec) * 100));
+      return { percent };
+    }
   } else if (key === "speed" && val && val !== "N/A") {
     return { speed: val };
-  } else if (key === "fps" && val && val !== "0.00") {
+  } else if (key === "fps" && val && val !== "0.00" && val !== "0") {
     return { fps: `${val} fps` };
   } else if (key === "progress" && val === "end") {
     return { percent: 100 };
@@ -658,11 +665,31 @@ export function parseFfmpegProgressLine(
   return null;
 }
 
-/** Parses one stderr status line from NVEncC64, e.g. `[42.5%] 1020 frames: 380.2 fps, 9500 kb/s, remain 0:00:04`. */
-export function parseNvencProgressLine(line: string): ParsedProgress | null {
+/**
+ * Parses one status line from NVEncC64, e.g.:
+ * `[42.5%] 1020 frames: 380.2 fps, 9500 kb/s, remain 0:00:04`
+ * or frame-only lines when total frames are unknown:
+ * `1020 frames: 380.2 fps, 9500 kb/s`
+ */
+export function parseNvencProgressLine(
+  line: string,
+  clipDurationSec = 0,
+  sourceFps = 0,
+): ParsedProgress | null {
   const pctMatch = line.match(/\[\s*(\d+(?:\.\d+)?)%\s*\]/);
-  if (!pctMatch) return null;
-  const percent = Math.min(100, Math.max(0, Number(pctMatch[1])));
+  const framesMatch = line.match(/(\d+)\s+frames:/i);
+  if (!pctMatch && !framesMatch) return null;
+
+  let percent: number | undefined;
+  if (pctMatch) {
+    percent = Math.min(100, Math.max(0, Number(pctMatch[1])));
+  } else if (framesMatch && clipDurationSec > 0 && sourceFps > 0) {
+    const frames = Number(framesMatch[1]);
+    if (Number.isFinite(frames) && frames >= 0) {
+      percent = Math.min(99.5, Math.max(0, (frames / (clipDurationSec * sourceFps)) * 100));
+    }
+  }
+
   const fpsMatch = line.match(/(\d+(?:\.\d+)?)\s*fps/i);
   const remainMatch = line.match(/remain\s+([\d:]+)/i);
   return {

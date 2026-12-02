@@ -1,0 +1,12 @@
+{
+  "name": "快剪",
+  "id": "com.record2.quickclip",
+  "version": "1.0.0",
+  "build": 1,
+  "theme": "./theme.json",
+  "dependencies": {
+    "quickclip-native": {
+      "path": "ext/quickclip-native"
+    }
+  }
+}

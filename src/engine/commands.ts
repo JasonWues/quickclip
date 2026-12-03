@@ -504,8 +504,11 @@ export function buildClipCommand(
     }
     args.push("-avoid_negative_ts", "make_zero");
   } else {
-    // FFmpeg re-encode (frame-accurate)
-    args.push("-ss", startTc, "-i", sourcePath, "-t", durStr);
+    // FFmpeg re-encode (frame-accurate):
+    // `-ss startTc` before `-i` fast-seeks to the preceding keyframe; `-ss 0` after `-i` discards
+    // negative-PTS pre-roll packets (especially `-c:a copy` audio) so video & audio both start at 0s
+    // without a blank/black intro gap in MP4/MKV.
+    args.push("-ss", startTc, "-i", sourcePath, "-ss", "0", "-t", durStr);
     args.push("-map", "0:v:0");
     if (settings.audioMode !== "none") {
       args.push("-map", "0:a:0?");
@@ -535,6 +538,10 @@ export function buildClipCommand(
     }
     args.push("-c:v", settings.ffmpegCodec);
     const isNvenc = settings.ffmpegCodec.endsWith("_nvenc");
+    // NVIDIA H.264 NVENC only supports 8-bit output; explicitly output yuv420p so 10-bit HDR/AV1 sources don't fail.
+    if (settings.ffmpegCodec === "h264_nvenc" && !settings.hdrToSdr) {
+      args.push("-pix_fmt", "yuv420p");
+    }
     args.push("-preset", settings.ffmpegPreset);
     if (targetBitratePlan) {
       if (isNvenc) {

@@ -90,6 +90,25 @@ test("builds FFmpeg lossless copy, FFmpeg NVENC, and NVEncC commands", () => {
   expect(encCmd.args).toContain("-cq");
   expect(encCmd.args).toContain("20");
   expect(encCmd.args).toContain("+faststart");
+  // Verify `-ss 0` follows `-i` in ffmpeg_encode to strip negative-PTS pre-roll audio packets
+  const iIdx = encCmd.args.indexOf("-i");
+  expect(encCmd.args[iIdx + 2]).toBe("-ss");
+  expect(encCmd.args[iIdx + 3]).toBe("0");
+
+  // h264_nvenc adds `-pix_fmt yuv420p` for 10-bit source safety
+  const h264NvCmd = buildClipCommand(
+    "E:\\Videos\\hdr10_av1.mp4",
+    clip,
+    "E:\\Videos\\out.mp4",
+    {
+      ...DEFAULT_EXPORT_SETTINGS,
+      mode: "ffmpeg_encode",
+      ffmpegCodec: "h264_nvenc",
+    },
+    DEFAULT_TOOL_PATHS,
+  );
+  expect(h264NvCmd.args).toContain("-pix_fmt");
+  expect(h264NvCmd.args[h264NvCmd.args.indexOf("-pix_fmt") + 1]).toBe("yuv420p");
 
   // 3. NVEncC64 hardware command
   const nvCmd = buildClipCommand(

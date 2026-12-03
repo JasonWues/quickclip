@@ -1,4 +1,5 @@
 import { List, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import type { ExportLogLevel } from "../engine/types";
 import {
   clearExportLogs,
@@ -28,10 +29,10 @@ export function ExportLogDrawer() {
 
   const phaseBadge = () => {
     const p = prog();
-    if (p.running) return { text: "运行中", tone: "primary" as const, dot: true };
-    if (p.phase === "done") return { text: "已完成", tone: "success" as const, dot: false };
-    if (p.phase === "cancelled") return { text: "已取消", tone: "neutral" as const, dot: false };
-    if (p.phase === "error") return { text: "出错", tone: "destructive" as const, dot: true };
+    if (p.running) return { text: t("logDrawer.running"), tone: "primary" as const, dot: true };
+    if (p.phase === "done") return { text: t("logDrawer.done"), tone: "success" as const, dot: false };
+    if (p.phase === "cancelled") return { text: t("logDrawer.cancelled"), tone: "neutral" as const, dot: false };
+    if (p.phase === "error") return { text: t("logDrawer.error"), tone: "destructive" as const, dot: true };
     return null;
   };
 
@@ -46,9 +47,9 @@ export function ExportLogDrawer() {
           <View class="flex-row items-center gap-2 min-w-0">
             <Icon name="terminal" size="sm" color="muted-foreground" />
             <Text role="header" class="text-xs font-semibold text-foreground">
-              实时导出日志
+              {t("logDrawer.title")}
             </Text>
-            <Badge monospace>{`${prog().logEntries.length} 行`}</Badge>
+            <Badge monospace>{t("logDrawer.lineCount", { count: prog().logEntries.length })}</Badge>
             <If when={phaseBadge()}>
               {(badge) => (
                 <Badge tone={badge().tone} dot={badge().dot}>
@@ -67,7 +68,7 @@ export function ExportLogDrawer() {
               testID="btn-copy-logs"
               onPress={copyExportLogs}
             >
-              复制日志
+              {t("logDrawer.copyLogs")}
             </Button>
             <Button
               variant="ghost"
@@ -77,15 +78,15 @@ export function ExportLogDrawer() {
               testID="btn-clear-logs"
               onPress={clearExportLogs}
             >
-              清空
+              {t("common.clear")}
             </Button>
             <IconButton
               icon="x"
               size="xs"
               variant="ghost"
-              accessibilityLabel="关闭导出日志"
+              accessibilityLabel={t("logDrawer.closeLabel")}
               testID="btn-close-log-drawer"
-              tooltip={<Tooltip>收起导出日志</Tooltip>}
+              tooltip={<Tooltip>{t("logDrawer.closeTooltip")}</Tooltip>}
               onPress={() => setLogDrawerOpen(false)}
             />
           </View>
@@ -102,7 +103,7 @@ export function ExportLogDrawer() {
           empty={
             <View class="flex-1 items-center justify-center py-8">
               <Text class="text-xs text-muted-foreground">
-                暂无导出日志，执行截取、批量导出或合并后将实时显示引擎命令与输出。
+                {t("logDrawer.empty")}
               </Text>
             </View>
           }

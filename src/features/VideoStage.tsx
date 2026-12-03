@@ -1,4 +1,5 @@
 import { Image, signal, Text, Video, View } from "nsh";
+import { t } from "nsh/i18n";
 import { formatTimecode } from "../engine/timecode";
 import {
   currentTime,
@@ -57,7 +58,7 @@ export function VideoStage() {
       <If when={videoLoading()}>
         <View class="flex-1 items-center justify-center gap-3">
           <Spinner size="lg" />
-          <Text class="text-sm text-muted-foreground">正在解析视频元数据…</Text>
+          <Text class="text-sm text-muted-foreground">{t("stage.parsingMetadata")}</Text>
         </View>
       </If>
 
@@ -66,11 +67,11 @@ export function VideoStage() {
           <View class="flex-1 items-center justify-center">
             <Empty
               icon="alert-circle"
-              title="无法加载视频"
+              title={t("stage.loadErrorTitle")}
               description={err()}
               action={
                 <Button variant="primary" icon="folder-open" onPress={openVideoFromDialog}>
-                  重新选择视频…
+                  {t("stage.reselectVideo")}
                 </Button>
               }
             />
@@ -82,8 +83,8 @@ export function VideoStage() {
         <View class="flex-1 items-center justify-center p-6">
           <Empty
             icon="film"
-            title={dragging() ? "松开鼠标以载入视频" : "拖入视频文件开始快速截取"}
-            description="支持 MP4、MKV、MOV、TS、AVI、WebM 等常见封装；大文件不读入内存，直接交给 FFmpeg 或 NVEncC 极速处理。"
+            title={dragging() ? t("stage.dropReleaseTitle") : t("stage.dropEmptyTitle")}
+            description={t("stage.dropEmptyDesc")}
             action={
               <>
                 <Button
@@ -93,7 +94,7 @@ export function VideoStage() {
                   testID="empty-open-video"
                   onPress={openVideoFromDialog}
                 >
-                  打开视频…
+                  {t("topbar.openVideo")}
                 </Button>
                 <Button
                   variant="outline"
@@ -101,7 +102,7 @@ export function VideoStage() {
                   icon="clipboard"
                   onPress={openVideoFromClipboard}
                 >
-                  粘贴剪贴板文件
+                  {t("stage.pasteClipboardFile")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -109,7 +110,7 @@ export function VideoStage() {
                   icon="terminal"
                   onPress={() => setOpenPathDialogOpen(true)}
                 >
-                  输入路径…
+                  {t("stage.inputPath")}
                 </Button>
               </>
             }
@@ -118,20 +119,20 @@ export function VideoStage() {
           <View class="mt-4 flex-row flex-wrap items-center justify-center gap-4">
             <View class="flex-row items-center gap-1.5">
               <Kbd>Space</Kbd>
-              <Text class="text-xs text-muted-foreground">播放 / 暂停</Text>
+              <Text class="text-xs text-muted-foreground">{t("stage.shortcutPlayPause")}</Text>
             </View>
             <View class="flex-row items-center gap-1.5">
               <Kbd>I</Kbd>
               <Kbd>O</Kbd>
-              <Text class="text-xs text-muted-foreground">设入点 / 出点</Text>
+              <Text class="text-xs text-muted-foreground">{t("stage.shortcutMarkInOut")}</Text>
             </View>
             <View class="flex-row items-center gap-1.5">
               <Kbd>M</Kbd>
-              <Text class="text-xs text-muted-foreground">加入片段队列</Text>
+              <Text class="text-xs text-muted-foreground">{t("stage.shortcutAddClip")}</Text>
             </View>
             <View class="flex-row items-center gap-1.5">
               <Kbd>Ctrl+E</Kbd>
-              <Text class="text-xs text-muted-foreground">立即截取</Text>
+              <Text class="text-xs text-muted-foreground">{t("stage.shortcutQuickExport")}</Text>
             </View>
           </View>
         </View>
@@ -210,13 +211,13 @@ export function VideoStage() {
                   <View class="items-center gap-2">
                     <Icon name="image" size="xl" color="stage-muted" />
                     <Text class="text-xs text-stage-muted">
-                      拖动时间轴即可通过 FFmpeg 实时抽帧预览
+                      {t("stage.fallbackDragHint")}
                     </Text>
                   </View>
                 </If>
                 <View class="absolute top-3 left-3 flex-row items-center gap-2">
                   <Badge tone="warning" dot>
-                    FFmpeg 抽帧预览模式
+                    {t("stage.fallbackBadge")}
                   </Badge>
                   <Button
                     variant="secondary"
@@ -225,7 +226,7 @@ export function VideoStage() {
                     loading={previewFrameBusy()}
                     onPress={() => refreshFallbackPreviewFrame(currentTime())}
                   >
-                    刷新当前帧
+                    {t("stage.refreshFrame")}
                   </Button>
                 </View>
               </View>
@@ -242,7 +243,10 @@ export function VideoStage() {
               </Text>
               <View class="h-3 w-px bg-border" />
               <Text class="font-mono tabular-nums text-xs text-primary">
-                {`选区 ${formatTimecode(inTime())} → ${formatTimecode(outTime())}`}
+                {t("stage.hudSelection", {
+                  in: formatTimecode(inTime()),
+                  out: formatTimecode(outTime()),
+                })}
               </Text>
             </View>
           </View>
@@ -254,7 +258,7 @@ export function VideoStage() {
           <View class="flex-row items-center gap-2 rounded-(--radius-lg) border border-primary bg-popover px-4 py-3 shadow-lg">
             <Icon name="film" size="md" color="primary" />
             <Text class="text-sm font-medium text-popover-foreground">
-              松开以切换为新视频
+              {t("stage.dropSwitchHint")}
             </Text>
           </View>
         </View>

@@ -5,6 +5,7 @@ import {
   Menu as DesktopMenu,
   Window,
 } from "nsh/desktop";
+import { t } from "nsh/i18n";
 import {
   OpenPathDialog,
   RenameClipDialog,
@@ -25,6 +26,7 @@ import {
   inTime,
   jumpToNextKeyframe,
   jumpToPrevKeyframe,
+  language,
   loadVideoPath,
   logDrawerOpen,
   markInAtCurrent,
@@ -37,6 +39,7 @@ import {
   seekTo,
   setAppearance,
   setGalleryOpen,
+  setLanguage,
   setOpenPathDialogOpen,
   setSettingsOpen,
   snapRangeToKeyframes,
@@ -72,50 +75,51 @@ function Workbench() {
     cleanup(stop);
   });
 
-  // Sync desktop application menu with reactive state.
+  // Sync desktop application menu with reactive state and active locale.
   effect(() => {
     if (!desktopAvailable) return;
     const hasVideo = !!video();
     const canMerge = clips().length >= 2;
     const mode = appearance();
+    const lang = language();
     DesktopMenu.setApplicationMenu([
       {
-        label: "文件",
+        label: t("menu.file"),
         submenu: [
           {
-            label: "打开视频…",
+            label: t("menu.openVideo"),
             shortcut: "mod+o",
             onSelect: openVideoFromDialog,
           },
           {
-            label: "通过路径打开…",
+            label: t("menu.openByPath"),
             onSelect: () => setOpenPathDialogOpen(true),
           },
           {
-            label: "从剪贴板粘贴视频",
+            label: t("menu.pasteFromClipboard"),
             onSelect: openVideoFromClipboard,
           },
           { type: "separator" },
           {
-            label: "立即截取当前片段",
+            label: t("menu.exportCurrent"),
             shortcut: "mod+e",
             disabled: !hasVideo,
             onSelect: exportCurrentRange,
           },
           {
-            label: "批量导出全部片段",
+            label: t("menu.exportAll"),
             shortcut: "mod+shift+e",
             disabled: !hasVideo,
             onSelect: exportAllClips,
           },
           {
-            label: "合并导出为一个文件",
+            label: t("menu.mergeExport"),
             disabled: !hasVideo || !canMerge,
             onSelect: mergeExportClips,
           },
           { type: "separator" },
           {
-            label: "引擎与路径设置…",
+            label: t("menu.engineSettings"),
             shortcut: "mod+,",
             onSelect: () => setSettingsOpen(true),
           },
@@ -123,78 +127,94 @@ function Workbench() {
         ],
       },
       {
-        label: "剪辑",
+        label: t("menu.edit"),
         submenu: [
           {
-            label: "播放 / 暂停",
+            label: t("menu.playPause"),
             disabled: !hasVideo,
             onSelect: togglePlayPause,
           },
           { type: "separator" },
           {
-            label: "设为入点 (I)",
+            label: t("menu.markIn"),
             disabled: !hasVideo,
             onSelect: markInAtCurrent,
           },
           {
-            label: "设为出点 (O)",
+            label: t("menu.markOut"),
             disabled: !hasVideo,
             onSelect: markOutAtCurrent,
           },
           {
-            label: "加入片段队列 (M)",
+            label: t("menu.addClip"),
             disabled: !hasVideo,
             onSelect: addCurrentRangeAsClip,
           },
           { type: "separator" },
           {
-            label: "跳至上一关键帧 (Alt+←)",
+            label: t("menu.prevKeyframe"),
             disabled: !hasVideo,
             onSelect: jumpToPrevKeyframe,
           },
           {
-            label: "跳至下一关键帧 (Alt+→)",
+            label: t("menu.nextKeyframe"),
             disabled: !hasVideo,
             onSelect: jumpToNextKeyframe,
           },
           {
-            label: "吸附入出点至关键帧 (K)",
+            label: t("menu.snapKeyframes"),
             disabled: !hasVideo,
             onSelect: snapRangeToKeyframes,
           },
         ],
       },
       {
-        label: "视图",
+        label: t("menu.view"),
         submenu: [
           {
-            label: "深色外观",
+            label: t("appearance.darkMode"),
             checked: mode === "dark",
             onSelect: () => setAppearance("dark"),
           },
           {
-            label: "浅色外观",
+            label: t("appearance.lightMode"),
             checked: mode === "light",
             onSelect: () => setAppearance("light"),
           },
           {
-            label: "跟随系统",
+            label: t("appearance.system"),
             checked: mode === "system",
             onSelect: () => setAppearance("system"),
           },
           { type: "separator" },
           {
-            label: "实时导出日志",
+            label: t("language.system"),
+            checked: lang === "system",
+            onSelect: () => setLanguage("system"),
+          },
+          {
+            label: t("language.zhCN"),
+            checked: lang === "zh-CN",
+            onSelect: () => setLanguage("zh-CN"),
+          },
+          {
+            label: t("language.en"),
+            checked: lang === "en",
+            onSelect: () => setLanguage("en"),
+          },
+          { type: "separator" },
+          {
+            label: t("menu.liveExportLog"),
             shortcut: "mod+l",
             checked: logDrawerOpen(),
             onSelect: toggleLogDrawer,
           },
           {
-            label: "重新检测 FFmpeg / NVEncC",
+            label: t("menu.redetectTools"),
             onSelect: () => refreshTools(),
           },
           {
-            label: "查看 UI 组件库…",
+            label: t("menu.viewGallery"),
             onSelect: () => setGalleryOpen(true),
           },
         ],
@@ -280,7 +300,7 @@ function App() {
   return (
     <Window
       id="main"
-      title="快剪 — QuickClip"
+      title={t("app.windowTitle")}
       defaultSize={{ width: 1280, height: 800 }}
       minSize={{ width: 920, height: 620 }}
       titleBar={{ style: "hidden", height: 40 }}
@@ -290,13 +310,13 @@ function App() {
         fallback={(err, reset) => (
           <View class="flex-1 items-center justify-center gap-3 bg-background p-6">
             <Text class="text-base font-semibold text-foreground">
-              界面出现意外错误
+              {t("app.errorTitle")}
             </Text>
             <Text class="max-w-lg text-center font-mono text-xs text-destructive">
               {err instanceof Error ? err.message : String(err)}
             </Text>
             <Button variant="primary" onPress={reset}>
-              重新加载工作台
+              {t("app.reloadWorkbench")}
             </Button>
           </View>
         )}

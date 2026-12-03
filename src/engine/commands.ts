@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import {
   formatTimecode,
   parseTimecode,
@@ -339,7 +340,7 @@ export function resolveOutputResolution(
       return {
         ffmpegScaleFilter: `scale=${w}:-2:flags=lanczos`,
         nvencOutputRes: `${w}x-2`,
-        displayLabel: estH ? `${w}×${estH}` : `宽 ${w}（等比）`,
+        displayLabel: estH ? `${w}×${estH}` : t("engine.widthAutoLabel", { width: w }),
       };
     }
     const estW = hasSource
@@ -348,7 +349,7 @@ export function resolveOutputResolution(
     return {
       ffmpegScaleFilter: `scale=-2:${h}:flags=lanczos`,
       nvencOutputRes: `-2x${h}`,
-      displayLabel: estW ? `${estW}×${h}` : `高 ${h}（等比）`,
+      displayLabel: estW ? `${estW}×${h}` : t("engine.heightAutoLabel", { height: h }),
     };
   }
 

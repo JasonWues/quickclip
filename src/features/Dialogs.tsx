@@ -1,4 +1,5 @@
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { t } from "nsh/i18n";
 import { pickExecutableFile } from "../engine/dialogs";
 import {
   clips,
@@ -93,8 +94,8 @@ export function SettingsDialog() {
     <Dialog
       open={settingsOpen()}
       onOpenChange={setSettingsOpen}
-      title="引擎与路径设置"
-      description="留空将自动从系统 PATH 中查找 ffmpeg、ffprobe 与 NVEncC64 / NVEncC。"
+      title={t("dialogs.settingsTitle")}
+      description={t("dialogs.settingsDesc")}
       size="md"
       testID="settings-dialog"
       footer={
@@ -105,20 +106,20 @@ export function SettingsDialog() {
             loading={st().checking}
             onPress={handleRedetect}
           >
-            重新检测
+            {t("dialogs.redetect")}
           </Button>
           <Button variant="secondary" onPress={() => setSettingsOpen(false)}>
-            取消
+            {t("common.cancel")}
           </Button>
           <Button variant="primary" onPress={handleSave}>
-            保存设置
+            {t("dialogs.saveSettings")}
           </Button>
         </>
       }
     >
       <Scroll class="max-h-[420px]" contentClass="gap-4 pe-2 pb-2">
         <Surface class="gap-2.5">
-          <SectionHeader title="当前环境检测结果" />
+          <SectionHeader title={t("dialogs.envDetectionSection")} />
           <View class="gap-2">
             <ToolStatusRow
               name="FFmpeg"
@@ -127,7 +128,9 @@ export function SettingsDialog() {
               extra={
                 st().ffmpeg.available
                   ? st().ffmpegNvencEncoders.length > 0
-                    ? `支持 ${st().ffmpegNvencEncoders.join(", ")}`
+                    ? t("dialogs.nvencSupport", {
+                        encoders: st().ffmpegNvencEncoders.join(", "),
+                      })
                     : undefined
                   : st().ffmpeg.error ?? undefined
               }
@@ -145,8 +148,10 @@ export function SettingsDialog() {
               extra={
                 !st().nvencc.available
                   ? st().nvencc.error
-                    ? `可选（${st().nvencc.error}）`
-                    : "可选：未安装时仍可使用 FFmpeg NVENC"
+                    ? t("dialogs.nvenccOptionalError", {
+                        error: st().nvencc.error ?? "",
+                      })
+                    : t("dialogs.nvenccOptionalHint")
                   : undefined
               }
             />
@@ -157,43 +162,58 @@ export function SettingsDialog() {
 
         <View class="gap-3">
           <SectionHeader
-            title="自定义可执行文件路径（可选）"
-            meta="原生引擎直调，支持任意盘符绝对路径"
+            title={t("dialogs.customPathsSection")}
+            meta={t("dialogs.customPathsMeta")}
           />
 
           <PathPickerRow
-            label="FFmpeg 路径"
-            placeholder="默认使用系统 PATH 中的 ffmpeg"
+            label={t("dialogs.ffmpegPathLabel")}
+            placeholder={t("dialogs.ffmpegPathPlaceholder")}
             value={ffmpegDraft()}
             onChange={ffmpegDraft.set}
-            onBrowse={() => browseTool("选择 ffmpeg.exe", ffmpegDraft.set)}
+            onBrowse={() =>
+              browseTool(
+                t("dialogs.pickExecutableTitle", { name: "ffmpeg.exe" }),
+                ffmpegDraft.set,
+              )
+            }
           />
 
           <PathPickerRow
-            label="FFprobe 路径"
-            placeholder="默认使用系统 PATH 中的 ffprobe"
+            label={t("dialogs.ffprobePathLabel")}
+            placeholder={t("dialogs.ffprobePathPlaceholder")}
             value={ffprobeDraft()}
             onChange={ffprobeDraft.set}
-            onBrowse={() => browseTool("选择 ffprobe.exe", ffprobeDraft.set)}
+            onBrowse={() =>
+              browseTool(
+                t("dialogs.pickExecutableTitle", { name: "ffprobe.exe" }),
+                ffprobeDraft.set,
+              )
+            }
           />
 
           <PathPickerRow
-            label="NVEncC 路径"
+            label={t("dialogs.nvenccPathLabel")}
             testID="input-nvencc-path"
-            placeholder="默认自动查找 NVEncC64 / NVEncC"
+            placeholder={t("dialogs.nvenccPathPlaceholder")}
             value={nvenccDraft()}
             onChange={nvenccDraft.set}
-            onBrowse={() => browseTool("选择 NVEncC64.exe", nvenccDraft.set)}
+            onBrowse={() =>
+              browseTool(
+                t("dialogs.pickExecutableTitle", { name: "NVEncC64.exe" }),
+                nvenccDraft.set,
+              )
+            }
           />
 
           <Field
-            label="附加命令行参数（高级）"
+            label={t("dialogs.extraArgsLabel")}
             size="sm"
             monospace
-            placeholder="例如：-threads 0 或 --multipass 2pass-quarter"
+            placeholder={t("dialogs.extraArgsPlaceholder")}
             value={extraDraft()}
             onChange={extraDraft.set}
-            help="将在输出文件参数之前附加到当前引擎命令行中。"
+            help={t("dialogs.extraArgsHelp")}
           />
         </View>
       </Scroll>
@@ -213,7 +233,7 @@ function ToolStatusRow(props: {
         <View class="flex-row items-center gap-2">
           <Text class="text-xs font-medium text-foreground">{props.name}</Text>
           <Badge tone={props.available ? "success" : "warning"} dot>
-            {props.available ? "已就绪" : "未检测到"}
+            {props.available ? t("dialogs.statusReady") : t("dialogs.statusNotFound")}
           </Badge>
         </View>
         <If when={props.version}>
@@ -259,8 +279,8 @@ function PathPickerRow(props: {
         icon="folder-open"
         size="sm"
         variant="outline"
-        accessibilityLabel={`浏览${props.label}`}
-        tooltip={<Tooltip>浏览文件</Tooltip>}
+        accessibilityLabel={t("dialogs.browsePathLabel", { label: props.label })}
+        tooltip={<Tooltip>{t("dialogs.browseFileTooltip")}</Tooltip>}
         onPress={props.onBrowse}
       />
     </View>
@@ -287,7 +307,7 @@ export function RenameClipDialog() {
     lastClipId = id;
   });
 
-  const error = () => (tried() && !name().trim() ? "请输入片段名称。" : null);
+  const error = () => (tried() && !name().trim() ? t("dialogs.clipNameRequired") : null);
 
   const submit = () => {
     tried.set(true);
@@ -303,21 +323,21 @@ export function RenameClipDialog() {
       onOpenChange={(open) => {
         if (!open) setRenamingClipId(null);
       }}
-      title="重命名片段"
+      title={t("dialogs.renameTitle")}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onPress={() => setRenamingClipId(null)}>
-            取消
+            {t("common.cancel")}
           </Button>
           <Button variant="primary" onPress={submit}>
-            保存名称
+            {t("dialogs.saveName")}
           </Button>
         </>
       }
     >
       <Field
-        label="片段名称"
+        label={t("dialogs.clipNameLabel")}
         value={name()}
         onChange={name.set}
         error={error()}
@@ -340,7 +360,7 @@ export function OpenPathDialog() {
   });
 
   const error = () =>
-    tried() && !pathDraft().trim() ? "请输入本地视频文件路径。" : null;
+    tried() && !pathDraft().trim() ? t("dialogs.videoPathRequired") : null;
 
   const submit = () => {
     tried.set(true);
@@ -354,8 +374,8 @@ export function OpenPathDialog() {
     <Dialog
       open={openPathDialogOpen()}
       onOpenChange={setOpenPathDialogOpen}
-      title="通过路径打开视频"
-      description="支持直接粘贴本地完整路径或 file:// 地址。"
+      title={t("dialogs.openPathTitle")}
+      description={t("dialogs.openPathDesc")}
       size="sm"
       testID="open-path-dialog"
       footer={
@@ -364,18 +384,18 @@ export function OpenPathDialog() {
             variant="secondary"
             onPress={() => setOpenPathDialogOpen(false)}
           >
-            取消
+            {t("common.cancel")}
           </Button>
           <Button variant="primary" onPress={submit}>
-            载入视频
+            {t("dialogs.loadVideo")}
           </Button>
         </>
       }
     >
       <Field
-        label="视频文件路径"
+        label={t("dialogs.videoPathLabel")}
         monospace
-        placeholder="例如：D:\Videos\demo.mp4"
+        placeholder={t("dialogs.videoPathPlaceholder")}
         value={pathDraft()}
         onChange={pathDraft.set}
         error={error()}

@@ -8,6 +8,7 @@ import {
   Storage,
   type VideoRef,
 } from "nsh";
+import { setLocale, t } from "nsh/i18n";
 import {
   buildClipCommand,
   buildClipOutputPath,
@@ -50,11 +51,13 @@ import {
 import { animateLayout, toast } from "./ui";
 
 export type AppearanceMode = "system" | "light" | "dark";
+export type LanguageMode = "system" | "zh-CN" | "en";
 export type InspectorTab = "clips" | "engine";
 
 const STORAGE_SETTINGS_KEY = "quickclip.exportSettings.v1";
 const STORAGE_TOOLS_KEY = "quickclip.toolPaths.v1";
 const STORAGE_APPEARANCE_KEY = "quickclip.appearance.v1";
+const STORAGE_LANGUAGE_KEY = "quickclip.language.v1";
 
 const INITIAL_TOOL_STATUS: ToolStatus = {
   checking: true,
@@ -112,6 +115,7 @@ const _toolStatus = signal<ToolStatus>({ ...INITIAL_TOOL_STATUS });
 const _progress = signal<ExportProgress>({ ...INITIAL_PROGRESS });
 
 const _appearance = signal<AppearanceMode>("dark");
+const _language = signal<LanguageMode>("system");
 const _inspectorTab = signal<InspectorTab>("clips");
 const _settingsOpen = signal(false);
 const _galleryOpen = signal(false);
@@ -163,6 +167,7 @@ export const toolStatus = () => _toolStatus();
 export const exportProgress = () => _progress();
 
 export const appearance = () => _appearance();
+export const language = () => _language();
 export const inspectorTab = () => _inspectorTab();
 export const settingsOpen = () => _settingsOpen();
 export const galleryOpen = () => _galleryOpen();
@@ -208,7 +213,7 @@ export const liveCommandPreview = computed(() => {
   const samplePath = v?.path ?? "D:\\Videos\\sample.mp4";
   const sampleClip: ClipSegment = {
     id: "preview",
-    name: "片段 01",
+    name: t("clips.defaultName", { index: "01" }),
     start: _inTime(),
     end: Math.max(_inTime() + 1, _outTime() || 10),
   };
@@ -261,14 +266,14 @@ export function clearExportLogs() {
 export async function copyExportLogs() {
   const entries = _progress().logEntries;
   if (entries.length === 0) {
-    toast.show({ title: "暂无可复制的导出日志", tone: "info" });
+    toast.show({ title: t("toast.noLogsToCopy"), tone: "info" });
     return;
   }
   const text = entries.map((e) => `[${e.time}] ${e.text}`).join("\n");
   await Clipboard.writeText(text);
   toast.show({
-    title: "导出日志已复制到剪贴板",
-    description: `共 ${entries.length} 行日志`,
+    title: t("toast.logsCopiedTitle"),
+    description: t("toast.logsCopiedDesc", { count: entries.length }),
     tone: "info",
   });
 }
@@ -279,6 +284,12 @@ export function setAppearance(mode: AppearanceMode) {
   Storage.setItem(STORAGE_APPEARANCE_KEY, mode).catch(() => { });
 }
 
+export function setLanguage(mode: LanguageMode) {
+  _language.set(mode);
+  setLocale(mode === "system" ? null : mode);
+  Storage.setItem(STORAGE_LANGUAGE_KEY, mode).catch(() => { });
+}
+
 export function registerVideoRef(ref: VideoRef | null) {
   videoRef = ref;
 }
@@ -286,11 +297,13 @@ export function registerVideoRef(ref: VideoRef | null) {
 // --- Initialization & persistence ---
 export async function initializeApp() {
   try {
-    const [savedSettings, savedTools, savedAppearance] = await Promise.all([
-      Storage.getItem(STORAGE_SETTINGS_KEY),
-      Storage.getItem(STORAGE_TOOLS_KEY),
-      Storage.getItem(STORAGE_APPEARANCE_KEY),
-    ]);
+    const [savedSettings, savedTools, savedAppearance, savedLanguage] =
+      await Promise.all([
+        Storage.getItem(STORAGE_SETTINGS_KEY),
+        Storage.getItem(STORAGE_TOOLS_KEY),
+        Storage.getItem(STORAGE_APPEARANCE_KEY),
+        Storage.getItem(STORAGE_LANGUAGE_KEY),
+      ]);
 
     if (savedSettings) {
       const parsed = JSON.parse(savedSettings) as Partial<ExportSettings>;
@@ -310,8 +323,19 @@ export async function initializeApp() {
     } else {
       setColorScheme(_appearance());
     }
+    if (
+      savedLanguage === "system" ||
+      savedLanguage === "zh-CN" ||
+      savedLanguage === "en"
+    ) {
+      _language.set(savedLanguage);
+      setLocale(savedLanguage === "system" ? null : savedLanguage);
+    } else {
+      setLocale(null);
+    }
   } catch {
     setColorScheme(_appearance());
+    setLocale(null);
   }
 
   await refreshTools();
@@ -361,8 +385,10 @@ export function setHdrToSdr(enabled: boolean) {
     const targetMode = !hasFfmpeg && hasNvencc ? "nvencc" : "ffmpeg_encode";
     updateExportSettings({ hdrToSdr: true, mode: targetMode });
     toast.show({
-      title: "已启用 HDR 转 SDR",
-      description: `色调映射需要重新编码，已自动切换至 ${targetMode === "nvencc" ? "NVEncC" : "FFmpeg 编码"} 模式。`,
+      title: t("toast.hdrEnabledTitle"),
+      description: t("toast.hdrEnabledDesc", {
+        engine: targetMode === "nvencc" ? t("engine.modeNvencc") : t("engine.modeEncode"),
+      }),
       tone: "info",
     });
     return;
@@ -378,8 +404,10 @@ export function setOutputResolution(preset: OutputResolutionPreset) {
     const targetMode = !hasFfmpeg && hasNvencc ? "nvencc" : "ffmpeg_encode";
     updateExportSettings({ resolutionPreset: preset, mode: targetMode });
     toast.show({
-      title: "已设置导出分辨率",
-      description: `缩放分辨率需要重新编码，已自动切换至 ${targetMode === "nvencc" ? "NVEncC" : "FFmpeg 编码"} 模式。`,
+      title: t("toast.resEnabledTitle"),
+      description: t("toast.resEnabledDesc", {
+        engine: targetMode === "nvencc" ? t("engine.modeNvencc") : t("engine.modeEncode"),
+      }),
       tone: "info",
     });
     return;
@@ -395,8 +423,10 @@ export function setTargetSizeEnabled(enabled: boolean) {
     const targetMode = !hasFfmpeg && hasNvencc ? "nvencc" : "ffmpeg_encode";
     updateExportSettings({ targetSizeEnabled: true, mode: targetMode });
     toast.show({
-      title: "已启用按目标大小压缩",
-      description: `控制输出体积需要重新编码，已自动切换至 ${targetMode === "nvencc" ? "NVEncC" : "FFmpeg 编码"} 模式。`,
+      title: t("toast.targetSizeEnabledTitle"),
+      description: t("toast.targetSizeEnabledDesc", {
+        engine: targetMode === "nvencc" ? t("engine.modeNvencc") : t("engine.modeEncode"),
+      }),
       tone: "info",
     });
     return;
@@ -409,8 +439,11 @@ export async function saveToolPaths(nextPaths: ToolPaths) {
   Storage.setItem(STORAGE_TOOLS_KEY, JSON.stringify(nextPaths)).catch(() => { });
   const status = await refreshTools();
   toast.show({
-    title: "引擎路径已更新",
-    description: `FFmpeg: ${status.ffmpeg.available ? "可用" : "未找到"} · NVEncC: ${status.nvencc.available ? "可用" : "未找到"}`,
+    title: t("toast.toolPathsUpdatedTitle"),
+    description: t("toast.toolPathsUpdatedDesc", {
+      ffmpeg: status.ffmpeg.available ? t("toast.available") : t("toast.notFound"),
+      nvencc: status.nvencc.available ? t("toast.available") : t("toast.notFound"),
+    }),
     tone: status.ffmpeg.available || status.nvencc.available ? "success" : "warning",
   });
 }
@@ -443,13 +476,13 @@ export async function openVideoFromClipboard() {
       return;
     }
     toast.show({
-      title: "剪贴板中没有视频文件或路径",
-      description: "在资源管理器中复制视频文件后按 Ctrl+V 即可快速载入。",
+      title: t("toast.clipboardEmptyTitle"),
+      description: t("toast.clipboardEmptyDesc"),
       tone: "warning",
     });
   } catch (err) {
     toast.show({
-      title: "无法读取剪贴板",
+      title: t("toast.clipboardErrorTitle"),
       description: err instanceof Error ? err.message : String(err),
       tone: "error",
     });
@@ -613,8 +646,8 @@ export function onVideoPlaybackError(message: string) {
   _paused.set(true);
   refreshFallbackPreviewFrame(_currentTime(), false);
   toast.show({
-    title: "已切换至 FFmpeg 帧预览模式",
-    description: `系统播放器无法直接解码该封装或编码（${message}），拖动时间轴仍可正常预览并截取。`,
+    title: t("toast.fallbackPreviewTitle"),
+    description: t("toast.fallbackPreviewDesc", { message }),
     tone: "info",
   });
 }
@@ -861,8 +894,8 @@ export function snapRangeToKeyframes() {
   const keys = _keyframes();
   if (keys.length === 0) {
     toast.show({
-      title: "暂无关键帧索引",
-      description: "请等待关键帧探测完成，或确认 ffprobe 可用。",
+      title: t("toast.noKeyframesTitle"),
+      description: t("toast.noKeyframesDesc"),
       tone: "warning",
     });
     return;
@@ -888,8 +921,11 @@ export function snapRangeToKeyframes() {
   setTrimRange(snappedIn, Math.max(snappedIn + 0.05, snappedOut));
   seekTo(snappedIn);
   toast.show({
-    title: "已吸附至关键帧边界",
-    description: `${formatShortTime(snappedIn)} → ${formatShortTime(snappedOut)}（无损直剪更精准）`,
+    title: t("toast.snappedTitle"),
+    description: t("toast.snappedDesc", {
+      in: formatShortTime(snappedIn),
+      out: formatShortTime(snappedOut),
+    }),
     tone: "info",
   });
 }
@@ -946,8 +982,8 @@ export function addCurrentRangeAsClip() {
   const end = _outTime();
   if (end - start < 0.05) {
     toast.show({
-      title: "片段时长过短",
-      description: "请确保出点晚于入点至少 0.05 秒。",
+      title: t("toast.clipTooShortTitle"),
+      description: t("toast.clipTooShortDesc"),
       tone: "warning",
     });
     return;
@@ -955,7 +991,7 @@ export function addCurrentRangeAsClip() {
   const index = _clips().length + 1;
   const clip: ClipSegment = {
     id: `clip-${Date.now()}-${++clipSeq}`,
-    name: `片段 ${String(index).padStart(2, "0")}`,
+    name: t("clips.defaultName", { index: String(index).padStart(2, "0") }),
     start,
     end,
   };
@@ -983,7 +1019,7 @@ export function duplicateClip(clipId: string) {
   if (!found) return;
   const copy: ClipSegment = {
     id: `clip-${Date.now()}-${++clipSeq}`,
-    name: `${found.name} 副本`,
+    name: t("clips.copySuffix", { name: found.name }),
     start: found.start,
     end: found.end,
   };
@@ -1022,20 +1058,20 @@ function ensureEngineAvailable(): boolean {
   const status = _toolStatus();
   if (mode === "nvencc" && !status.nvencc.available) {
     toast.show({
-      title: "未检测到 NVEncC",
-      description: "请在「引擎设置」中指定 NVEncC64.exe 路径，或切换至 FFmpeg 模式。",
+      title: t("toast.nvenccMissingTitle"),
+      description: t("toast.nvenccMissingDesc"),
       tone: "warning",
-      actionLabel: "打开设置",
+      actionLabel: t("toast.openSettingsAction"),
       onAction: () => _settingsOpen.set(true),
     });
     return false;
   }
   if (mode !== "nvencc" && !status.ffmpeg.available) {
     toast.show({
-      title: "未检测到 FFmpeg",
-      description: "请安装 FFmpeg 或在「引擎设置」中手动指定 ffmpeg.exe 路径。",
+      title: t("toast.ffmpegMissingTitle"),
+      description: t("toast.ffmpegMissingDesc"),
       tone: "error",
-      actionLabel: "打开设置",
+      actionLabel: t("toast.openSettingsAction"),
       onAction: () => _settingsOpen.set(true),
     });
     return false;
@@ -1047,12 +1083,16 @@ function classifyLogLevel(line: string): ExportLogLevel {
   if (line.startsWith("$ ")) return "cmd";
   if (
     line.startsWith("[跳过]") ||
+    line.startsWith("[Skipped]") ||
     line.startsWith("[重名自动编号]") ||
+    line.startsWith("[Auto-renamed]") ||
     /\bwarn(?:ing)?\b/i.test(line)
   ) {
     return "warn";
   }
   if (
+    line.startsWith("[失败]") ||
+    line.startsWith("[Failed]") ||
     /\b(?:error|failed|invalid|cannot|unable|permission denied|no such file)\b/i.test(
       line,
     )
@@ -1100,8 +1140,8 @@ async function runExport(
   if (!ensureEngineAvailable()) return;
   if (merge && !_toolStatus().ffmpeg.available) {
     toast.show({
-      title: "合并导出需要 FFmpeg",
-      description: "请确认系统中已安装 ffmpeg。",
+      title: t("toast.mergeNeedsFfmpegTitle"),
+      description: t("toast.mergeNeedsFfmpegDesc"),
       tone: "warning",
     });
     return;
@@ -1110,30 +1150,30 @@ async function runExport(
   const settings = _settings();
   if (settings.hdrToSdr && settings.mode === "ffmpeg_copy") {
     toast.show({
-      title: "无损直剪模式无法执行 HDR 转 SDR",
-      description: "请切换至「FFmpeg 编码」或「NVEncC」，或先关闭 HDR 转 SDR。",
+      title: t("toast.copyNoHdrTitle"),
+      description: t("toast.copyNoHdrDesc"),
       tone: "warning",
-      actionLabel: "切至 FFmpeg 编码",
+      actionLabel: t("toast.switchToFfmpegEncodeAction"),
       onAction: () => updateExportSettings({ mode: "ffmpeg_encode" }),
     });
     return;
   }
   if (settings.resolutionPreset !== "source" && settings.mode === "ffmpeg_copy") {
     toast.show({
-      title: "无损直剪模式无法缩放分辨率",
-      description: "请切换至「FFmpeg 编码」或「NVEncC」，或将分辨率改回「保持原分辨率」。",
+      title: t("toast.copyNoResTitle"),
+      description: t("toast.copyNoResDesc"),
       tone: "warning",
-      actionLabel: "切至 FFmpeg 编码",
+      actionLabel: t("toast.switchToFfmpegEncodeAction"),
       onAction: () => updateExportSettings({ mode: "ffmpeg_encode" }),
     });
     return;
   }
   if (settings.targetSizeEnabled && settings.mode === "ffmpeg_copy") {
     toast.show({
-      title: "无损直剪模式无法按目标大小压缩",
-      description: "请切换至「FFmpeg 编码」或「NVEncC」，或关闭按目标文件大小压缩。",
+      title: t("toast.copyNoTargetSizeTitle"),
+      description: t("toast.copyNoTargetSizeDesc"),
       tone: "warning",
-      actionLabel: "切至 FFmpeg 编码",
+      actionLabel: t("toast.switchToFfmpegEncodeAction"),
       onAction: () => updateExportSettings({ mode: "ffmpeg_encode" }),
     });
     return;
@@ -1151,7 +1191,17 @@ async function runExport(
     id: ++logSeq,
     time: formatLogClock(),
     level: "info",
-    text: `[开始导出] ${merge ? `合并 ${targetClips.length} 个片段` : `共 ${targetClips.length} 个片段`} · 模式：${settings.mode} · 重名策略：${settings.conflictPolicy}`,
+    text: merge
+      ? t("logDrawer.startMerge", {
+          count: targetClips.length,
+          mode: settings.mode,
+          policy: settings.conflictPolicy,
+        })
+      : t("logDrawer.startBatch", {
+          count: targetClips.length,
+          mode: settings.mode,
+          policy: settings.conflictPolicy,
+        }),
   };
 
   _progress.set({
@@ -1210,17 +1260,21 @@ async function runExport(
     null;
 
   if (result.cancelled) {
-    appendProgressLog("[已取消] 用户中止了导出任务");
+    appendProgressLog(t("logDrawer.cancelledLine"));
     _progress.update((prev) => ({
       ...prev,
       running: false,
       phase: "cancelled",
       errorMessage: null,
     }));
-    toast.show({ title: "已取消导出任务", tone: "info" });
+    toast.show({ title: t("toast.exportCancelledTitle"), tone: "info" });
   } else if (result.ok) {
     appendProgressLog(
-      `[完成] 成功导出 ${result.exportedCount} 个，跳过 ${result.skippedCount} 个${finalPath ? ` · ${finalPath}` : ""}`,
+      t("logDrawer.doneLine", {
+        exported: result.exportedCount,
+        skipped: result.skippedCount,
+        path: finalPath ? ` · ${finalPath}` : "",
+      }),
     );
     _progress.update((prev) => ({
       ...prev,
@@ -1233,43 +1287,47 @@ async function runExport(
     }));
     if (result.exportedCount === 0 && result.skippedCount > 0) {
       toast.show({
-        title: "目标文件已存在，已跳过导出",
+        title: t("toast.exportSkippedTitle"),
         description: finalPath ?? undefined,
         tone: "info",
-        actionLabel: finalPath ? "打开所在目录" : undefined,
+        actionLabel: finalPath ? t("toast.openFolderAction") : undefined,
         onAction: finalPath ? () => revealInFileManager(finalPath) : undefined,
       });
     } else {
       const baseLabel = merge
-        ? `已合并 ${targetClips.length} 个片段`
+        ? t("toast.exportMergedLabel", { count: targetClips.length })
         : result.exportedCount === 1 && result.skippedCount === 0
-          ? `已完成片段「${targetClips[0].name}」`
-          : `已导出 ${result.exportedCount} 个片段`;
+          ? t("toast.exportSingleLabel", { name: targetClips[0].name })
+          : t("toast.exportBatchLabel", { count: result.exportedCount });
       const countLabel =
         result.skippedCount > 0
-          ? `${baseLabel}（跳过 ${result.skippedCount} 个同名文件）`
+          ? t("toast.exportWithSkipped", {
+              base: baseLabel,
+              count: result.skippedCount,
+            })
           : baseLabel;
       toast.show({
         title: countLabel,
         description: finalPath ?? undefined,
         tone: "success",
-        actionLabel: finalPath ? "打开所在目录" : undefined,
+        actionLabel: finalPath ? t("toast.openFolderAction") : undefined,
         onAction: finalPath ? () => revealInFileManager(finalPath) : undefined,
       });
     }
   } else {
-    appendProgressLog(`[失败] ${result.error ?? "导出失败"}`);
+    const errText = result.error ?? t("toast.exportFailedTitle");
+    appendProgressLog(t("logDrawer.failedLine", { error: errText }));
     _progress.update((prev) => ({
       ...prev,
       running: false,
       phase: "error",
-      errorMessage: result.error ?? "导出失败",
+      errorMessage: errText,
     }));
     toast.show({
-      title: "导出失败",
-      description: result.error ?? "请检查命令参数与输出目录权限。",
+      title: t("toast.exportFailedTitle"),
+      description: result.error ?? t("toast.exportFailedFallback"),
       tone: "error",
-      actionLabel: "查看日志",
+      actionLabel: t("toast.viewLogsAction"),
       onAction: () => setLogDrawerOpen(true),
     });
   }
@@ -1282,8 +1340,8 @@ export async function exportCurrentRange() {
   const end = _outTime();
   if (end - start < 0.05) {
     toast.show({
-      title: "请先选定有效区间",
-      description: "片段时长需大于 0.05 秒。",
+      title: t("toast.invalidRangeTitle"),
+      description: t("toast.invalidRangeDesc"),
       tone: "warning",
     });
     return;
@@ -1291,7 +1349,7 @@ export async function exportCurrentRange() {
   const active = _clips().find((c) => c.id === _selectedClipId());
   const clip: ClipSegment = active ?? {
     id: "quick",
-    name: `速剪_${formatDurationCompact(end - start)}`,
+    name: t("clips.quickName", { duration: formatDurationCompact(end - start) }),
     start,
     end,
   };
@@ -1317,8 +1375,8 @@ export async function mergeExportClips() {
   const list = _clips();
   if (list.length < 2) {
     toast.show({
-      title: "至少需要 2 个片段才能合并",
-      description: "请先在时间轴上标记并添加多个片段。",
+      title: t("toast.mergeMinClipsTitle"),
+      description: t("toast.mergeMinClipsDesc"),
       tone: "warning",
     });
     return;
@@ -1334,7 +1392,7 @@ export async function copyCurrentCommand() {
   const cmd = liveCommandPreview();
   await Clipboard.writeText(cmd);
   toast.show({
-    title: "命令已复制到剪贴板",
+    title: t("toast.commandCopiedTitle"),
     tone: "info",
   });
 }

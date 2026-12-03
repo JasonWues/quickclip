@@ -1,4 +1,5 @@
 import { Scroll, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { Button, IconButton } from "./Button";
 import {
   ProgressBar,
@@ -31,35 +32,35 @@ export function GalleryDialog(props: GalleryDialogProps) {
     <Dialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title="UI 组件库预览"
-      description="统一基于 nsh/base 行为层与 theme.json 语义 Token 构建，可在浅色与深色模式下核验所有状态。"
+      title={t("gallery.title")}
+      description={t("gallery.description")}
       size="lg"
       footer={
         <Button variant="primary" onPress={() => props.onOpenChange(false)}>
-          关闭
+          {t("common.close")}
         </Button>
       }
     >
       <Scroll class="max-h-[540px]" contentClass="gap-4 pe-2">
         <Surface class="gap-3">
-          <SectionHeader title="按钮变体与尺寸" meta="Button / IconButton" />
+          <SectionHeader title={t("gallery.buttonsSection")} meta="Button / IconButton" />
           <View class="flex-row flex-wrap items-center gap-2">
             <Button variant="primary" icon="scissors">
-              主要动作
+              {t("gallery.primaryAction")}
             </Button>
             <Button variant="secondary" icon="folder-open">
-              次要动作
+              {t("gallery.secondaryAction")}
             </Button>
-            <Button variant="outline">描边按钮</Button>
-            <Button variant="ghost">幽灵按钮</Button>
+            <Button variant="outline">{t("gallery.outlineButton")}</Button>
+            <Button variant="ghost">{t("gallery.ghostButton")}</Button>
             <Button variant="danger" icon="trash">
-              删除
+              {t("common.delete")}
             </Button>
             <Button variant="primary" loading>
-              导出中
+              {t("gallery.exporting")}
             </Button>
             <Button variant="secondary" disabled>
-              已禁用
+              {t("gallery.disabled")}
             </Button>
           </View>
           <View class="flex-row flex-wrap items-center gap-2">
@@ -71,38 +72,38 @@ export function GalleryDialog(props: GalleryDialogProps) {
               icon="play"
               size="sm"
               variant="outline"
-              accessibilityLabel="播放示例"
-              tooltip={<Tooltip shortcut="Space">播放 / 暂停</Tooltip>}
+              accessibilityLabel={t("gallery.playExample")}
+              tooltip={<Tooltip shortcut="Space">{t("menu.playPause")}</Tooltip>}
             />
             <IconButton
               icon="settings"
               size="md"
               variant="ghost"
-              accessibilityLabel="设置示例"
+              accessibilityLabel={t("gallery.settingsExample")}
             />
           </View>
         </Surface>
 
         <Surface class="gap-3">
-          <SectionHeader title="输入、选择与开关" meta="Field / Select / Switch" />
+          <SectionHeader title={t("gallery.inputsSection")} meta="Field / Select / Switch" />
           <View class="flex-row gap-3">
             <Field
-              label="片段名称"
+              label={t("dialogs.clipNameLabel")}
               value={sampleText()}
               onChange={sampleText.set}
-              help="支持中文与常规文件名字符"
+              help={t("gallery.clipNameHelp")}
               class="flex-1"
             />
             <View class="flex-1 gap-1.5">
-              <Text class="text-xs font-medium text-foreground">截取引擎</Text>
+              <Text class="text-xs font-medium text-foreground">{t("gallery.clipEngine")}</Text>
               <Select
-                accessibilityLabel="示例引擎选择"
+                accessibilityLabel={t("gallery.engineSelectExample")}
                 value={sampleSelect()}
                 onChange={sampleSelect.set}
                 options={[
-                  { value: "ffmpeg_copy", label: "FFmpeg 无损直剪" },
-                  { value: "ffmpeg_encode", label: "FFmpeg 精确重编码" },
-                  { value: "nvencc", label: "NVEncC 硬件加速" },
+                  { value: "ffmpeg_copy", label: t("gallery.engineCopy") },
+                  { value: "ffmpeg_encode", label: t("gallery.engineEncode") },
+                  { value: "nvencc", label: t("gallery.engineNvencc") },
                 ]}
               />
             </View>
@@ -110,38 +111,38 @@ export function GalleryDialog(props: GalleryDialogProps) {
           <Switch
             checked={sampleSwitch()}
             onChange={sampleSwitch.set}
-            label="导出 MP4 时写入 faststart 元数据"
-            description="优化网络播放起播速度"
+            label={t("gallery.faststartExampleLabel")}
+            description={t("gallery.faststartExampleDesc")}
           />
         </Surface>
 
         <Surface class="gap-3">
-          <SectionHeader title="分段、标签与区间滑块" meta="Tabs / SegmentedControl / Slider" />
-          <Tabs accessibilityLabel="示例标签栏">
+          <SectionHeader title={t("gallery.segmentedSection")} meta="Tabs / SegmentedControl / Slider" />
+          <Tabs accessibilityLabel={t("gallery.tabsExampleLabel")}>
             <Tab
               selected={sampleTab() === "clips"}
               onPress={() => sampleTab.set("clips")}
               icon="layers"
               badge="3"
             >
-              片段队列
+              {t("clips.tabClips")}
             </Tab>
             <Tab
               selected={sampleTab() === "engine"}
               onPress={() => sampleTab.set("engine")}
               icon="sliders"
             >
-              导出引擎
+              {t("clips.tabEngine")}
             </Tab>
           </Tabs>
           <SegmentedControl
-            accessibilityLabel="示例模式切换"
+            accessibilityLabel={t("gallery.modeExampleLabel")}
             value={sampleSeg()}
             onChange={sampleSeg.set}
             options={[
-              { value: "copy", label: "无损直剪", icon: "zap" },
-              { value: "encode", label: "FFmpeg 编码", icon: "cpu" },
-              { value: "nvencc", label: "NVEncC", icon: "film" },
+              { value: "copy", label: t("engine.modeCopy"), icon: "zap" },
+              { value: "encode", label: t("engine.modeEncode"), icon: "cpu" },
+              { value: "nvencc", label: t("engine.modeNvencc"), icon: "film" },
             ]}
           />
           <Slider
@@ -149,8 +150,8 @@ export function GalleryDialog(props: GalleryDialogProps) {
             min={0}
             max={100}
             step={1}
-            accessibilityLabel="示例出点"
-            startAccessibilityLabel="示例入点"
+            accessibilityLabel={t("gallery.outExampleLabel")}
+            startAccessibilityLabel={t("gallery.inExampleLabel")}
             formatBubble={(thumb) =>
               `${sampleRange()[thumb.start ? 0 : 1]}%`
             }
@@ -158,21 +159,21 @@ export function GalleryDialog(props: GalleryDialogProps) {
               if (Array.isArray(v)) sampleRange.set(v);
             }}
           />
-          <ProgressBar value={64} accessibilityLabel="示例进度条" />
+          <ProgressBar value={64} accessibilityLabel={t("gallery.progressExampleLabel")} />
         </Surface>
 
         <Surface class="gap-3">
-          <SectionHeader title="徽章、键帽与菜单" meta="Badge / Kbd / Menu" />
+          <SectionHeader title={t("gallery.badgesSection")} meta="Badge / Kbd / Menu" />
           <View class="flex-row flex-wrap items-center gap-2">
-            <Badge>默认</Badge>
+            <Badge>{t("gallery.defaultBadge")}</Badge>
             <Badge tone="primary">H.264</Badge>
             <Badge tone="success" dot>
-              FFmpeg 就绪
+              {t("topbar.ffmpegReady")}
             </Badge>
             <Badge tone="warning" dot>
-              未检测到 NVEncC
+              {t("gallery.nvenccMissing")}
             </Badge>
-            <Badge tone="destructive">失败</Badge>
+            <Badge tone="destructive">{t("gallery.failedBadge")}</Badge>
             <Separator vertical class="mx-1" />
             <Kbd>Space</Kbd>
             <Kbd>I</Kbd>
@@ -180,19 +181,19 @@ export function GalleryDialog(props: GalleryDialogProps) {
             <Menu
               trigger={
                 <Button variant="outline" size="sm" trailingIcon="chevron-down">
-                  操作菜单
+                  {t("gallery.actionMenu")}
                 </Button>
               }
             >
               <MenuItem icon="edit" onSelect={() => {}}>
-                重命名…
+                {t("clips.rename")}
               </MenuItem>
               <MenuItem icon="copy" onSelect={() => {}}>
-                复制片段
+                {t("clips.duplicate")}
               </MenuItem>
               <MenuSeparator />
               <MenuItem icon="trash" destructive onSelect={() => {}}>
-                删除片段
+                {t("clips.deleteClip")}
               </MenuItem>
             </Menu>
           </View>

@@ -9,6 +9,7 @@ import {
   token,
   View,
 } from "nsh";
+import { t } from "nsh/i18n";
 import {
   formatDurationCompact,
   formatShortTime,
@@ -315,7 +316,7 @@ export function TimelineDeck() {
             max={duration()}
             step={0.05}
             disabled={!hasVideo()}
-            accessibilityLabel="播放进度条"
+            accessibilityLabel={t("timeline.playheadLabel")}
             formatBubble={() => formatShortTime(currentTime())}
             onChange={(sec) => seekTo(sec, { scrub: true })}
           />
@@ -329,8 +330,8 @@ export function TimelineDeck() {
           max={duration()}
           step={0.05}
           disabled={!hasVideo()}
-          startAccessibilityLabel="片段入点"
-          accessibilityLabel="片段出点"
+          startAccessibilityLabel={t("timeline.inPointLabel")}
+          accessibilityLabel={t("timeline.outPointLabel")}
           formatBubble={(thumb) =>
             formatShortTime(thumb.start ? inTime() : outTime())
           }
@@ -351,17 +352,21 @@ export function TimelineDeck() {
 
       {/* Row 1: Transport, keyframe navigation, audio & playback speed */}
       <View class="flex-row flex-wrap items-center justify-between gap-2">
-        <Toolbar accessibilityLabel="播放与关键帧控制">
-          <ToolbarGroup accessibilityLabel="播放控制">
+        <Toolbar accessibilityLabel={t("timeline.toolbarLabel")}>
+          <ToolbarGroup accessibilityLabel={t("timeline.transportGroupLabel")}>
             <View style={glyphMotion.style}>
               <IconButton
                 icon={paused() ? "play" : "pause"}
                 variant="secondary"
                 size="md"
                 disabled={!hasVideo()}
-                accessibilityLabel={paused() ? "播放" : "暂停"}
+                accessibilityLabel={paused() ? t("timeline.play") : t("timeline.pause")}
                 testID="btn-play-pause"
-                tooltip={<Tooltip shortcut="Space">{paused() ? "播放" : "暂停"}</Tooltip>}
+                tooltip={
+                  <Tooltip shortcut="Space">
+                    {paused() ? t("timeline.play") : t("timeline.pause")}
+                  </Tooltip>
+                }
                 onPress={togglePlayPause}
               />
             </View>
@@ -369,50 +374,50 @@ export function TimelineDeck() {
               icon="skip-back"
               size="sm"
               disabled={!hasVideo()}
-              accessibilityLabel="后退 1 秒"
-              tooltip={<Tooltip shortcut="←">后退 1 秒</Tooltip>}
+              accessibilityLabel={t("timeline.backOneSec")}
+              tooltip={<Tooltip shortcut="←">{t("timeline.backOneSec")}</Tooltip>}
               onPress={() => stepSeconds(-1)}
             />
             <IconButton
               icon="step-back"
               size="sm"
               disabled={!hasVideo()}
-              accessibilityLabel="上一帧"
-              tooltip={<Tooltip shortcut="Shift+←">上一帧</Tooltip>}
+              accessibilityLabel={t("timeline.prevFrame")}
+              tooltip={<Tooltip shortcut="Shift+←">{t("timeline.prevFrame")}</Tooltip>}
               onPress={() => stepFrames(-1)}
             />
             <IconButton
               icon="step-forward"
               size="sm"
               disabled={!hasVideo()}
-              accessibilityLabel="下一帧"
-              tooltip={<Tooltip shortcut="Shift+→">下一帧</Tooltip>}
+              accessibilityLabel={t("timeline.nextFrame")}
+              tooltip={<Tooltip shortcut="Shift+→">{t("timeline.nextFrame")}</Tooltip>}
               onPress={() => stepFrames(1)}
             />
             <IconButton
               icon="skip-forward"
               size="sm"
               disabled={!hasVideo()}
-              accessibilityLabel="前进 1 秒"
-              tooltip={<Tooltip shortcut="→">前进 1 秒</Tooltip>}
+              accessibilityLabel={t("timeline.forwardOneSec")}
+              tooltip={<Tooltip shortcut="→">{t("timeline.forwardOneSec")}</Tooltip>}
               onPress={() => stepSeconds(1)}
             />
           </ToolbarGroup>
 
           <ToolbarSeparator />
 
-          <ToolbarGroup accessibilityLabel="关键帧导航">
+          <ToolbarGroup accessibilityLabel={t("timeline.keyframeGroupLabel")}>
             <IconButton
               icon="chevrons-left"
               size="sm"
               disabled={!hasVideo()}
               testID="btn-prev-keyframe"
-              accessibilityLabel="上一关键帧"
+              accessibilityLabel={t("timeline.prevKeyframe")}
               tooltip={
                 <Tooltip shortcut="Alt+←">
                   {hasKeyframes()
-                    ? `跳至上一关键帧（共 ${keyframes().length} 个）`
-                    : "上一关键帧"}
+                    ? t("timeline.prevKeyframeCount", { count: keyframes().length })
+                    : t("timeline.prevKeyframe")}
                 </Tooltip>
               }
               onPress={jumpToPrevKeyframe}
@@ -422,12 +427,12 @@ export function TimelineDeck() {
               size="sm"
               disabled={!hasVideo()}
               testID="btn-next-keyframe"
-              accessibilityLabel="下一关键帧"
+              accessibilityLabel={t("timeline.nextKeyframe")}
               tooltip={
                 <Tooltip shortcut="Alt+→">
                   {hasKeyframes()
-                    ? `跳至下一关键帧（共 ${keyframes().length} 个）`
-                    : "下一关键帧"}
+                    ? t("timeline.nextKeyframeCount", { count: keyframes().length })
+                    : t("timeline.nextKeyframe")}
                 </Tooltip>
               }
               onPress={jumpToNextKeyframe}
@@ -437,10 +442,10 @@ export function TimelineDeck() {
               size="sm"
               disabled={!hasVideo() || !hasKeyframes()}
               testID="btn-snap-keyframes"
-              accessibilityLabel="将入出点吸附至最近关键帧"
+              accessibilityLabel={t("timeline.snapKeyframesLabel")}
               tooltip={
                 <Tooltip shortcut="K">
-                  将入出点吸附至关键帧（无损直剪更精准）
+                  {t("timeline.snapKeyframesTooltip")}
                 </Tooltip>
               }
               onPress={snapRangeToKeyframes}
@@ -453,15 +458,15 @@ export function TimelineDeck() {
             icon={muted() ? "volume-x" : "volume-2"}
             size="sm"
             disabled={!hasVideo()}
-            accessibilityLabel={muted() ? "取消静音" : "静音"}
-            tooltip={<Tooltip>{muted() ? "取消静音" : "静音"}</Tooltip>}
+            accessibilityLabel={muted() ? t("timeline.unmute") : t("timeline.mute")}
+            tooltip={<Tooltip>{muted() ? t("timeline.unmute") : t("timeline.mute")}</Tooltip>}
             onPress={toggleMuted}
           />
           <Select
             size="sm"
             class="w-[72px]"
             disabled={!hasVideo()}
-            accessibilityLabel="播放倍速"
+            accessibilityLabel={t("timeline.playbackRateLabel")}
             value={String(playbackRate())}
             onChange={(v) => setPlaybackRate(Number(v))}
             options={[
@@ -476,12 +481,12 @@ export function TimelineDeck() {
         {/* Editable precise In/Out inputs & clip duration */}
         <View class="flex-row flex-wrap items-center gap-2">
           <View class="flex-row items-center gap-1.5">
-            <Text class="text-xs text-muted-foreground">入点</Text>
+            <Text class="text-xs text-muted-foreground">{t("timeline.inLabel")}</Text>
             <TextInput
               size="sm"
               monospace
               disabled={!hasVideo()}
-              accessibilityLabel="入点时间码"
+              accessibilityLabel={t("timeline.inInputLabel")}
               testID="input-in-time"
               value={inDraft()}
               onChange={(v) => {
@@ -497,12 +502,12 @@ export function TimelineDeck() {
           <Icon name="arrow-right" size="xs" color="muted-foreground" />
 
           <View class="flex-row items-center gap-1.5">
-            <Text class="text-xs text-muted-foreground">出点</Text>
+            <Text class="text-xs text-muted-foreground">{t("timeline.outLabel")}</Text>
             <TextInput
               size="sm"
               monospace
               disabled={!hasVideo()}
-              accessibilityLabel="出点时间码"
+              accessibilityLabel={t("timeline.outInputLabel")}
               testID="input-out-time"
               value={outDraft()}
               onChange={(v) => {
@@ -530,10 +535,10 @@ export function TimelineDeck() {
             icon="bracket-left"
             disabled={!hasVideo()}
             testID="btn-mark-in"
-            tooltip={<Tooltip shortcut="I">将当前时间设为入点</Tooltip>}
+            tooltip={<Tooltip shortcut="I">{t("timeline.markInTooltip")}</Tooltip>}
             onPress={markInAtCurrent}
           >
-            设入点
+            {t("timeline.markIn")}
           </Button>
           <Button
             variant="outline"
@@ -541,17 +546,17 @@ export function TimelineDeck() {
             icon="bracket-right"
             disabled={!hasVideo()}
             testID="btn-mark-out"
-            tooltip={<Tooltip shortcut="O">将当前时间设为出点</Tooltip>}
+            tooltip={<Tooltip shortcut="O">{t("timeline.markOutTooltip")}</Tooltip>}
             onPress={markOutAtCurrent}
           >
-            设出点
+            {t("timeline.markOut")}
           </Button>
           <IconButton
             icon="refresh-cw"
             size="sm"
             disabled={!hasVideo()}
-            accessibilityLabel="重置选区为整段视频"
-            tooltip={<Tooltip>重置为全片区间</Tooltip>}
+            accessibilityLabel={t("timeline.resetRangeLabel")}
+            tooltip={<Tooltip>{t("timeline.resetRangeTooltip")}</Tooltip>}
             onPress={resetTrimRange}
           />
         </View>
@@ -563,10 +568,10 @@ export function TimelineDeck() {
             icon="plus"
             disabled={!hasVideo()}
             testID="btn-add-clip"
-            tooltip={<Tooltip shortcut="M">将当前入出点加入片段列表</Tooltip>}
+            tooltip={<Tooltip shortcut="M">{t("timeline.addClipTooltip")}</Tooltip>}
             onPress={addCurrentRangeAsClip}
           >
-            加入片段
+            {t("timeline.addClip")}
           </Button>
           <Button
             variant="primary"
@@ -578,13 +583,13 @@ export function TimelineDeck() {
             tooltip={
               <Tooltip shortcut={keymap.label("mod+e")}>
                 {activeEngineReady()
-                  ? "立即截取当前选定片段"
-                  : "当前引擎未就绪，点击查看提示"}
+                  ? t("timeline.quickExportReadyTooltip")
+                  : t("timeline.quickExportNotReadyTooltip")}
               </Tooltip>
             }
             onPress={exportCurrentRange}
           >
-            立即截取
+            {t("timeline.quickExport")}
           </Button>
         </View>
       </View>

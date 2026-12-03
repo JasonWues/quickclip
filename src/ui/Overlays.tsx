@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
 import { cleanup, effect, Overlay, platform, signal, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import {
   AlertDialog,
   Dialog as BaseDialog,
@@ -268,7 +269,7 @@ export async function confirmAction(options: {
     title: options.title,
     description: options.description,
     actions: [
-      { id: "cancel", label: options.cancelLabel ?? "取消", role: "cancel" },
+      { id: "cancel", label: options.cancelLabel ?? t("common.cancel"), role: "cancel" },
       {
         id: "confirm",
         label: options.confirmLabel,

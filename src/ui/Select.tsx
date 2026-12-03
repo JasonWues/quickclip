@@ -1,5 +1,6 @@
 import { signal, Text, View } from "nsh";
 import { Select as BaseSelect, type SelectItem } from "nsh/base";
+import { t } from "nsh/i18n";
 import type { ControlSize } from "./Button";
 import { Icon } from "./Icon";
 import {
@@ -58,7 +59,7 @@ export function Select(props: SelectProps) {
 
   const currentLabel = () => {
     const found = props.options.find((opt) => opt.value === props.value);
-    return found ? found.label : props.placeholder ?? "请选择";
+    return found ? found.label : props.placeholder ?? t("common.selectPlaceholder");
   };
 
   const hasSelection = () =>

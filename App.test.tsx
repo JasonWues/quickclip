@@ -4,7 +4,19 @@ import process from "process";
 import { expect, open, test } from "nsh/test";
 import { NativeEngine } from "quickclip-native";
 
-const DESKTOP = { width: 1280, height: 800, platform: "windows" as const };
+const DESKTOP = {
+  width: 1280,
+  height: 800,
+  platform: "windows" as const,
+  locale: "zh-CN",
+};
+
+const DESKTOP_EN = {
+  width: 1280,
+  height: 800,
+  platform: "windows" as const,
+  locale: "en-US",
+};
 
 test("renders workbench empty state and navigates inspector tabs and engine modes", async () => {
   const app = await open("./App.tsx", DESKTOP);
@@ -119,6 +131,39 @@ test("opens settings dialog, more menu, appearance submenu, and UI gallery", asy
   await app.press("role:button[载入视频]");
   await app.waitFor("请输入本地视频文件路径。");
   await app.press("role:button[取消]");
+});
+
+test("follows system locale (en-US) and switches languages at runtime via topbar menu", async () => {
+  const app = await open("./App.tsx", DESKTOP_EN);
+  await app.waitFor("Drop a video file to start clipping");
+  await app.waitFor("Clip Queue");
+  await app.waitFor("Export Engine");
+
+  // Inspect Engine tab in English
+  await app.press("id:tab-engine");
+  await app.waitFor("Export Mode");
+  await app.waitFor("Lossless");
+  await app.waitFor("Target File Size");
+  await app.waitFor("If File Exists");
+
+  // Switch runtime language to Simplified Chinese via More Menu -> Language -> 简体中文
+  await app.press("id:topbar-more-menu");
+  await app.waitFor("Language");
+  await app.press("Language");
+  await app.waitFor("简体中文");
+  await app.press("简体中文");
+  await app.waitFor("拖入视频文件开始快速截取");
+  await app.waitFor("截取模式");
+  await app.waitFor("重名文件处理");
+
+  // Switch back to English via More Menu -> 界面语言 -> English
+  await app.press("id:topbar-more-menu");
+  await app.waitFor("界面语言");
+  await app.press("界面语言");
+  await app.waitFor("English");
+  await app.press("English");
+  await app.waitFor("Drop a video file to start clipping");
+  await app.waitFor("Export Mode");
 });
 
 test("loads a real video via Rust native engine, extracts keyframes & filmstrip, and exports with ffmpeg", async () => {

@@ -1,6 +1,7 @@
 import os from "os";
 import path from "path";
 import process from "process";
+import { t } from "nsh/i18n";
 import {
   NativeEngine,
   NativeJob,
@@ -62,7 +63,9 @@ async function probeBinary(
           error: null,
         };
       }
-      lastError = res.timedOut ? "检测超时" : `退出码 ${res.code}`;
+      lastError = res.timedOut
+        ? t("runner.probeTimeout")
+        : t("runner.exitCode", { code: res.code });
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }
@@ -353,7 +356,7 @@ export function spawnMediaProcess(options: {
       const detail =
         errorTail.slice(-3).join(" | ") ||
         res.error ||
-        `进程退出码 ${res.code ?? "未知"}`;
+        t("runner.processExitCode", { code: res.code ?? t("runner.unknownCode") });
       return { ok: false, cancelled: false, error: detail };
     })
     .catch((err) => ({
@@ -435,7 +438,7 @@ export function runExportPipeline(options: {
 
       if (mergeMode && options.mergeOutputPath) {
         if (conflictPolicy === "skip" && (await pathExists(options.mergeOutputPath))) {
-          options.onLogLine(`[跳过] 目标合并文件已存在：${options.mergeOutputPath}`);
+          options.onLogLine(t("logDrawer.skippedMerge", { path: options.mergeOutputPath }));
           return {
             ok: true,
             cancelled: false,
@@ -452,7 +455,10 @@ export function runExportPipeline(options: {
           );
           if (resolvedMergePath !== options.mergeOutputPath) {
             options.onLogLine(
-              `[重名自动编号] ${splitPath(options.mergeOutputPath).base} → ${splitPath(resolvedMergePath).base}`,
+              t("logDrawer.autoRenamed", {
+                from: splitPath(options.mergeOutputPath).base,
+                to: splitPath(resolvedMergePath).base,
+              }),
             );
           }
         }
@@ -507,7 +513,7 @@ export function runExportPipeline(options: {
           if (conflictPolicy === "skip" && (await pathExists(target))) {
             skippedCount += 1;
             lastOutputPath = target;
-            options.onLogLine(`[跳过] 同名文件已存在：${target}`);
+            options.onLogLine(t("logDrawer.skippedFile", { path: target }));
             continue;
           }
           if (conflictPolicy === "rename") {
@@ -518,7 +524,10 @@ export function runExportPipeline(options: {
             );
             if (unique !== target) {
               options.onLogLine(
-                `[重名自动编号] ${splitPath(target).base} → ${splitPath(unique).base}`,
+                t("logDrawer.autoRenamed", {
+                  from: splitPath(target).base,
+                  to: splitPath(unique).base,
+                }),
               );
             }
             target = unique;
@@ -613,7 +622,7 @@ export function runExportPipeline(options: {
           phase: "merging",
           index: total,
           total,
-          clipName: "合并所有片段",
+          clipName: t("runner.mergeClipName"),
           percent: 0,
         });
 
@@ -629,7 +638,7 @@ export function runExportPipeline(options: {
               phase: "merging",
               index: total,
               total,
-              clipName: "合并所有片段",
+              clipName: t("runner.mergeClipName"),
               percent: p.percent,
               speed: p.speed,
               fps: p.fps,

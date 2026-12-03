@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
 import { Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import {
   Progress as BaseProgress,
   ResizablePanel as BaseResizablePanel,
@@ -370,7 +371,7 @@ export function ResizableGroup(props: ResizableGroupProps) {
       axis={props.axis ?? "horizontal"}
       handleClass="bg-border group-hover:bg-primary/60 group-active:bg-primary transition-colors duration-150 motion-reduce:transition-none"
       handleThumbClass="h-8 w-1 rounded-(--radius-full) bg-muted-foreground opacity-0 group-hover:opacity-60 group-active:opacity-100 transition-opacity duration-150 motion-reduce:transition-none"
-      handleAccessibilityLabel="调整面板宽度"
+      handleAccessibilityLabel={t("common.resizeHandle")}
       onResize={(e) => props.onResize?.(e.sizes)}
       class={`flex-1 ${props.class ?? ""}`}
     >

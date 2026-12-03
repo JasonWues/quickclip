@@ -1,16 +1,19 @@
 import { keymap, Text, View } from "nsh";
+import { t } from "nsh/i18n";
 import { resolveOutputResolution } from "../engine/commands";
 import { formatDurationCompact, formatFileSize } from "../engine/timecode";
 import {
   appearance,
   exportProgress,
   exportSettings,
+  language,
   logDrawerOpen,
   openVideoFromClipboard,
   openVideoFromDialog,
   refreshTools,
   setAppearance,
   setGalleryOpen,
+  setLanguage,
   setOpenPathDialogOpen,
   setSettingsOpen,
   toggleLogDrawer,
@@ -34,21 +37,23 @@ import {
 export function TopBar() {
   const engineSummary = () => {
     const st = toolStatus();
-    if (st.checking) return { text: "检测引擎…", tone: "neutral" as const };
+    if (st.checking) return { text: t("topbar.detectingEngine"), tone: "neutral" as const };
     if (st.ffmpeg.available && st.nvencc.available) {
-      return { text: "FFmpeg + NVEncC", tone: "success" as const };
+      return { text: t("topbar.ffmpegAndNvencc"), tone: "success" as const };
     }
     if (st.ffmpeg.available) {
       return {
         text:
-          st.ffmpegNvencEncoders.length > 0 ? "FFmpeg (NVENC)" : "FFmpeg 就绪",
+          st.ffmpegNvencEncoders.length > 0
+            ? t("topbar.ffmpegNvenc")
+            : t("topbar.ffmpegReady"),
         tone: "success" as const,
       };
     }
     if (st.nvencc.available) {
-      return { text: "NVEncC 就绪", tone: "success" as const };
+      return { text: t("topbar.nvenccReady"), tone: "success" as const };
     }
-    return { text: "未检测到引擎", tone: "warning" as const };
+    return { text: t("topbar.noEngine"), tone: "warning" as const };
   };
 
   const mediaSummary = () => {
@@ -70,7 +75,7 @@ export function TopBar() {
           <View class="size-6 items-center justify-center rounded-(--radius-sm) bg-primary">
             <Icon name="scissors" size="sm" color="primary-foreground" />
           </View>
-          <Text class="text-sm font-semibold text-foreground">快剪</Text>
+          <Text class="text-sm font-semibold text-foreground">{t("app.name")}</Text>
         </View>
 
         <If when={video()}>
@@ -134,25 +139,27 @@ export function TopBar() {
           size="sm"
           icon="folder-open"
           testID="topbar-open-video"
-          tooltip={<Tooltip shortcut={keymap.label("mod+o")}>打开本地视频</Tooltip>}
+          tooltip={<Tooltip shortcut={keymap.label("mod+o")}>{t("topbar.openVideoTooltip")}</Tooltip>}
           onPress={openVideoFromDialog}
         >
-          打开视频…
+          {t("topbar.openVideo")}
         </Button>
 
         <IconButton
           icon="terminal"
           size="sm"
           variant={logDrawerOpen() ? "secondary" : "ghost"}
-          accessibilityLabel="切换实时导出日志"
+          accessibilityLabel={t("topbar.toggleLogsLabel")}
           testID="topbar-toggle-logs"
           tooltip={
             <Tooltip shortcut={keymap.label("mod+l")}>
               {logDrawerOpen()
-                ? "收起实时导出日志"
+                ? t("topbar.collapseLogsTooltip")
                 : exportProgress().logEntries.length > 0
-                  ? `查看实时导出日志（${exportProgress().logEntries.length} 行）`
-                  : "打开实时导出日志"}
+                  ? t("topbar.viewLogsCountTooltip", {
+                      count: exportProgress().logEntries.length,
+                    })
+                  : t("topbar.openLogsTooltip")}
             </Tooltip>
           }
           onPress={toggleLogDrawer}
@@ -163,10 +170,10 @@ export function TopBar() {
           size="sm"
           icon="settings"
           testID="topbar-settings"
-          tooltip={<Tooltip shortcut={keymap.label("mod+,")}>引擎与路径设置</Tooltip>}
+          tooltip={<Tooltip shortcut={keymap.label("mod+,")}>{t("topbar.engineSettingsTooltip")}</Tooltip>}
           onPress={() => setSettingsOpen(true)}
         >
-          引擎设置…
+          {t("topbar.engineSettings")}
         </Button>
 
         <Badge tone={engineSummary().tone} dot>
@@ -179,9 +186,9 @@ export function TopBar() {
               icon="more-horizontal"
               size="sm"
               variant="ghost"
-              accessibilityLabel="更多操作"
+              accessibilityLabel={t("topbar.moreActionsLabel")}
               testID="topbar-more-menu"
-              tooltip={<Tooltip>更多操作与外观</Tooltip>}
+              tooltip={<Tooltip>{t("topbar.moreActionsTooltip")}</Tooltip>}
             />
           }
         >
@@ -190,44 +197,65 @@ export function TopBar() {
             shortcut={keymap.label("mod+v")}
             onSelect={openVideoFromClipboard}
           >
-            从剪贴板粘贴视频
+            {t("menu.pasteFromClipboard")}
           </MenuItem>
           <MenuItem
             icon="terminal"
             onSelect={() => setOpenPathDialogOpen(true)}
           >
-            输入视频路径…
+            {t("topbar.inputPath")}
           </MenuItem>
           <MenuItem icon="refresh-cw" onSelect={() => refreshTools()}>
-            重新检测 FFmpeg / NVEncC
+            {t("menu.redetectTools")}
           </MenuItem>
           <MenuSeparator />
-          <Submenu label="外观主题" icon="palette">
+          <Submenu label={t("language.label")} icon="globe">
+            <MenuItem
+              checked={language() === "system"}
+              icon="monitor"
+              onSelect={() => setLanguage("system")}
+            >
+              {t("language.system")}
+            </MenuItem>
+            <MenuItem
+              checked={language() === "zh-CN"}
+              onSelect={() => setLanguage("zh-CN")}
+            >
+              {t("language.zhCN")}
+            </MenuItem>
+            <MenuItem
+              checked={language() === "en"}
+              onSelect={() => setLanguage("en")}
+            >
+              {t("language.en")}
+            </MenuItem>
+          </Submenu>
+          <Submenu label={t("appearance.label")} icon="palette">
             <MenuItem
               checked={appearance() === "dark"}
               icon="moon"
               onSelect={() => setAppearance("dark")}
             >
-              深色
+              {t("appearance.dark")}
             </MenuItem>
             <MenuItem
               checked={appearance() === "light"}
               icon="sun"
               onSelect={() => setAppearance("light")}
             >
-              浅色
+              {t("appearance.light")}
             </MenuItem>
             <MenuItem
               checked={appearance() === "system"}
               icon="monitor"
               onSelect={() => setAppearance("system")}
             >
-              跟随系统
+              {t("appearance.system")}
             </MenuItem>
           </Submenu>
           <MenuSeparator />
           <MenuItem icon="layers" onSelect={() => setGalleryOpen(true)}>
-            查看 UI 组件库…
+            {t("menu.viewGallery")}
           </MenuItem>
         </Menu>
       </View>
